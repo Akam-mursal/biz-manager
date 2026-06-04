@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+instance/
+*.db
+.venv/
+venv/
+.env
+.DS_Store
+*.xlsx
+*.pdf
