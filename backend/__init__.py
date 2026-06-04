@@ -43,6 +43,15 @@ def create_app(config_class=Config):
     def index():
         return send_from_directory(app.template_folder, "index.html")
 
+    # Service worker must be served from root so its scope covers the whole app.
+    @app.route("/sw.js")
+    def service_worker():
+        resp = send_from_directory(app.static_folder, "js/sw.js")
+        resp.headers["Content-Type"] = "application/javascript"
+        resp.headers["Service-Worker-Allowed"] = "/"
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
     @app.route("/<path:path>")
     def static_pages(path):
         full = os.path.join(app.template_folder, path)

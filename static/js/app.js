@@ -51,6 +51,9 @@ function renderLogin() {
   document.getElementById("loginUser").focus();
 }
 
+// Pages shown in the mobile bottom navigation bar (quick access).
+const BOTTOM_NAV = ["dashboard", "sales", "purchases", "inventory"];
+
 function renderApp() {
   const pages = PAGES.filter(p => {
     if (!p.roles) return true;
@@ -64,30 +67,58 @@ function renderApp() {
       <span class="ic">${p.icon}</span>${p.label}</div>`;
   }
 
+  let bottomHTML = "";
+  for (const id of BOTTOM_NAV) {
+    const p = pages.find(x => x.id === id);
+    if (!p) continue;
+    bottomHTML += `<button class="bn-item ${p.id === currentPage ? "active" : ""}" data-page="${p.id}">
+      <span class="bn-ic">${p.icon}</span><span class="bn-lbl">${esc(p.label.split(" ")[0])}</span></button>`;
+  }
+  bottomHTML += `<button class="bn-item" id="moreBtn">
+    <span class="bn-ic">☰</span><span class="bn-lbl">Zaidi</span></button>`;
+
   document.getElementById("app").innerHTML = `
     <div class="layout">
-      <aside class="sidebar">
+      <div class="sidebar-overlay" id="sidebarOverlay"></div>
+      <aside class="sidebar" id="sidebar">
         <div class="brand">📊 <div>BizManager<small>Accounting System</small></div></div>
         ${navHTML}
         <div class="nav-item" id="logoutBtn"><span class="ic">🚪</span>Toka</div>
       </aside>
       <div class="main">
         <div class="topbar">
+          <button class="hamburger" id="hamburger" aria-label="Menu">☰</button>
           <h2 id="pageTitle"></h2>
           <div class="user">
-            <span>${esc(Auth.user?.name)}</span>
+            <span class="user-name">${esc(Auth.user?.name)}</span>
             <span class="badge-role">${esc(Auth.role)}</span>
           </div>
         </div>
         <div class="content" id="app-content"></div>
       </div>
+      <nav class="bottom-nav" id="bottomNav">${bottomHTML}</nav>
     </div>`;
 
-  document.querySelectorAll("[data-page]").forEach(el => {
-    el.onclick = () => navigate(el.dataset.page);
+  document.querySelectorAll(".sidebar [data-page]").forEach(el => {
+    el.onclick = () => { navigate(el.dataset.page); closeDrawer(); };
+  });
+  document.querySelectorAll(".bottom-nav [data-page]").forEach(el => {
+    el.onclick = () => { navigate(el.dataset.page); closeDrawer(); };
   });
   document.getElementById("logoutBtn").onclick = () => { Auth.clear(); renderLogin(); };
+  document.getElementById("hamburger").onclick = openDrawer;
+  document.getElementById("moreBtn").onclick = openDrawer;
+  document.getElementById("sidebarOverlay").onclick = closeDrawer;
   navigate(currentPage);
+}
+
+function openDrawer() {
+  document.getElementById("sidebar")?.classList.add("open");
+  document.getElementById("sidebarOverlay")?.classList.add("show");
+}
+function closeDrawer() {
+  document.getElementById("sidebar")?.classList.remove("open");
+  document.getElementById("sidebarOverlay")?.classList.remove("show");
 }
 
 function navigate(pageId) {
@@ -95,6 +126,7 @@ function navigate(pageId) {
   const page = PAGES.find(p => p.id === pageId);
   if (!page) return;
   document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.page === pageId));
+  document.querySelectorAll(".bn-item").forEach(n => n.classList.toggle("active", n.dataset.page === pageId));
   document.getElementById("pageTitle").textContent = page.label;
   page.fn();
 }
@@ -104,3 +136,10 @@ function navigate(pageId) {
   if (Auth.token && Auth.user) renderApp();
   else renderLogin();
 })();
+
+// ---- PWA: register service worker (install to home screen + offline shell) ----
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}

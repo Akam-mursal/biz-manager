@@ -221,14 +221,15 @@ async function _purchaseForm() {
         <tbody>${items.map((it, i) => `<tr>
           <td><select data-i="${i}" data-f="product_id">${products.map(p =>
             `<option value="${p.id}" ${p.id === it.product_id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></td>
-          <td><input data-i="${i}" data-f="quantity" type="number" value="${it.quantity}" style="width:80px" /></td>
-          <td><input data-i="${i}" data-f="unit_cost" type="number" value="${it.unit_cost}" style="width:100px" /></td>
-          <td>${money(it.quantity * it.unit_cost)}</td>
+          <td><input data-i="${i}" data-f="quantity" type="number" inputmode="decimal" value="${it.quantity}" /></td>
+          <td><input data-i="${i}" data-f="unit_cost" type="number" inputmode="decimal" value="${it.unit_cost}" /></td>
+          <td data-total="${i}">${money(it.quantity * it.unit_cost)}</td>
           <td><button class="btn sm danger" data-rm="${i}">&times;</button></td></tr>`).join("")}</tbody></table>`;
       el.querySelectorAll("[data-f]").forEach(inp => inp.oninput = () => {
         const idx = Number(inp.dataset.i);
-        items[idx][inp.dataset.f] = inp.type === "number" ? Number(inp.value) : Number(inp.value);
-        renderItems();
+        items[idx][inp.dataset.f] = Number(inp.value);
+        const cell = el.querySelector(`[data-total="${idx}"]`);
+        if (cell) cell.textContent = money(items[idx].quantity * items[idx].unit_cost);
       });
       el.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { items.splice(Number(b.dataset.rm), 1); renderItems(); });
     };
@@ -296,20 +297,29 @@ async function _saleForm() {
         <tbody>${items.map((it, i) => `<tr>
           <td><select data-i="${i}" data-f="product_id">${products.map(p =>
             `<option value="${p.id}" ${p.id === it.product_id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></td>
-          <td><input data-i="${i}" data-f="quantity" type="number" value="${it.quantity}" style="width:80px" /></td>
-          <td><input data-i="${i}" data-f="unit_price" type="number" value="${it.unit_price}" style="width:100px" /></td>
-          <td>${money(it.quantity * it.unit_price)}</td>
+          <td><input data-i="${i}" data-f="quantity" type="number" inputmode="decimal" value="${it.quantity}" /></td>
+          <td><input data-i="${i}" data-f="unit_price" type="number" inputmode="decimal" value="${it.unit_price}" /></td>
+          <td data-total="${i}">${money(it.quantity * it.unit_price)}</td>
           <td><button class="btn sm danger" data-rm="${i}">&times;</button></td></tr>`).join("")}</tbody></table>`;
-      el.querySelectorAll("[data-f]").forEach(inp => inp.oninput = () => {
+      const updateTotal = (idx) => {
+        const cell = el.querySelector(`[data-total="${idx}"]`);
+        if (cell) cell.textContent = money(items[idx].quantity * items[idx].unit_price);
+      };
+      // Typed inputs (quantity/price): update model + total cell only, keep focus.
+      el.querySelectorAll('input[data-f]').forEach(inp => inp.oninput = () => {
         const idx = Number(inp.dataset.i);
-        if (inp.dataset.f === "product_id") {
-          items[idx].product_id = Number(inp.value);
-          const prod = products.find(p => p.id === items[idx].product_id);
-          if (prod) items[idx].unit_price = prod.selling_price || 0;
-        } else {
-          items[idx][inp.dataset.f] = Number(inp.value);
-        }
-        renderItems();
+        items[idx][inp.dataset.f] = Number(inp.value);
+        updateTotal(idx);
+      });
+      // Product select: auto-fill price, update price input + total without full re-render.
+      el.querySelectorAll('select[data-f="product_id"]').forEach(sel => sel.onchange = () => {
+        const idx = Number(sel.dataset.i);
+        items[idx].product_id = Number(sel.value);
+        const prod = products.find(p => p.id === items[idx].product_id);
+        if (prod) items[idx].unit_price = prod.selling_price || 0;
+        const priceInp = el.querySelector(`input[data-i="${idx}"][data-f="unit_price"]`);
+        if (priceInp) priceInp.value = items[idx].unit_price;
+        updateTotal(idx);
       });
       el.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { items.splice(Number(b.dataset.rm), 1); renderItems(); });
     };
