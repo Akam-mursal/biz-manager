@@ -62,7 +62,7 @@ function table(headers, rows, emptyMsg = "Hakuna taarifa bado") {
   const head = headers
     ? `<thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>`
     : "";
-  return `<table>${head}<tbody>${rows.join("")}</tbody></table>`;
+  return `<div class="table-wrap"><table>${head}<tbody>${rows.join("")}</tbody></table></div>`;
 }
 
 function kpi(label, value, cls = "", sub = "") {
